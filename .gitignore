@@ -1,0 +1,55 @@
+# Protected clinical / patient data (NEVER commit)
+restricted/
+**/restricted/
+受限/
+**/受限/
+outputs/
+**/outputs/
+*患者名单*
+*临床资料*
+*逐日记录*
+*患者映射*
+*研究编号映射*
+
+# Medical images & registration files
+*.dcm
+DICOMDIR
+*.nii
+*.nii.gz
+*.nrrd
+*.mha
+*.mhd
+*.sreg
+
+# Large binary artifacts & models
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.pkl
+*.joblib
+*.npy
+*.npz
+*.zip
+
+# Python / Jupyter caches & environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# IDE & OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+tmp/
+temp/
