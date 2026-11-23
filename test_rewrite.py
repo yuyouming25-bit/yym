@@ -17,6 +17,11 @@ from scipy.stats import norm
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from ml_features import (  # noqa: E402
+    FoldFeaturePreprocessor,
+    fit_predict_multimodal_primary_fold,
+    fit_predict_multimodal_sd_fold,
+)
 from models import (  # noqa: E402
     AXES,
     DIMENSION,
@@ -272,6 +277,7 @@ def test_end_to_end_synthetic_pipeline_gaussian_and_heavy_tail(tmp_path: Path):
         n_inner_splits=4,
         vsom_grid=((0.0, 4.0), (0.03, 4.0), (0.08, 9.0)),
         explore_windows=False,
+        include_multimodal_ml=False,
     )
     assert res_a["decision"]["replace_primary_model"] is False
     assert (out_a / "manifest.json").is_file()
@@ -279,7 +285,7 @@ def test_end_to_end_synthetic_pipeline_gaussian_and_heavy_tail(tmp_path: Path):
     assert (out_a / "机制拆解对比汇总.csv").is_file()
 
     # Scenario B: Plane-decoupled heavy-tailed shocks -> VSOM_Anchor_Plane should improve 5-fold MAE
-    # without collapsing coverage or degrading interval score, and emit exploratory window table.
+    # without collapsing coverage or degrading interval score, and emit exploratory window + multimodal ML tables.
     shock_cohort = generate_synthetic_cohort(
         n_patients=100, shock_prob=0.08, shock_gamma=12.0, plane_decoupled=True, heterogeneous_sd=False, seed=505
     )
@@ -293,8 +299,12 @@ def test_end_to_end_synthetic_pipeline_gaussian_and_heavy_tail(tmp_path: Path):
         n_inner_splits=4,
         vsom_grid=((0.0, 4.0), (0.04, 4.0), (0.08, 9.0)),
         explore_windows=True,
+        include_multimodal_ml=True,
     )
     assert (out_b / "探索性_F4_F5_F6窗口更新与等待代价.csv").is_file()
+    assert (out_b / "多模态ML主终点性能汇总.csv").is_file()
+    assert (out_b / "多模态ML配对增量汇总.csv").is_file()
+    assert (out_b / "restricted" / "逐患者多模态ML持续偏移估计.csv").is_file()
     paired_b = res_b["paired"]
     row_5f = paired_b[
         paired_b["验证"].eq("患者五折")
@@ -356,3 +366,70 @@ def test_input_validation_and_early_diagnostics():
     assert interval_score(np.array([0.0]), np.array([2.0]), np.array([1.0]))[0] == pytest.approx(2.0)
     assert interval_score(np.array([0.0]), np.array([2.0]), np.array([3.0]))[0] == pytest.approx(42.0)
     assert_allclose(detrend_window_mean(np.ones((2, 12, 3)), np.zeros(3), 5, 12), np.ones((2, 3)))
+
+
+def test_multimodal_preprocessor_and_signal_recovery():
+    # 1. Verify FoldFeaturePreprocessor imputes NaN strictly with training median and leaves binary cols intact
+    x_tr = np.array([[10.0, 0.0], [20.0, 1.0], [30.0, 1.0], [np.nan, 0.0]])
+    x_te = np.array([[np.nan, 1.0], [40.0, 0.0]])
+    prep = FoldFeaturePreprocessor(binary_indices=(1,)).fit(x_tr)
+    z_tr = prep.transform(x_tr)
+    z_te = prep.transform(x_te)
+    assert np.isfinite(z_tr).all() and np.isfinite(z_te).all()
+    assert prep.medians[0] == pytest.approx(20.0)
+    assert z_te[0, 0] == pytest.approx(0.0)  # missing test value maps to training median (mean=20)
+    assert_allclose(z_te[:, 1], np.array([1.0, 0.0]))
+
+    # 2. Verify multimodal ML recovers strong synthetic clinical/bone signal on BOTH persistent offset and SD
+    sig_cohort = generate_synthetic_cohort(
+        n_patients=120,
+        shock_prob=0.0,
+        heterogeneous_sd=False,
+        feature_signal_strength=2.0,
+        seed=707,
+    )
+    keys = sig_cohort["keys"]
+    tr_keys, te_keys = keys[:80], keys[80:]
+    tr_y = np.stack([sig_cohort["sequences"][k][:12] for k in tr_keys])
+    te_y = np.stack([sig_cohort["sequences"][k][:12] for k in te_keys])
+    g_model = fit_gaussian_reml(tr_y, include_nugget=False)
+    slope = np.asarray(g_model["beta"], dtype=float)[DIMENSION:]
+    proxy = detrend_window_mean(te_y, slope, 5, 12)
+    obs_sd = detrend_window_sd(te_y, slope, 5, 12)
+
+    ml_prim, diag_prim = fit_predict_multimodal_primary_fold(
+        train_keys=tr_keys,
+        test_keys=te_keys,
+        train_y=tr_y,
+        test_y=te_y,
+        baseline_df=sig_cohort["baseline_features"],
+        outer_gauss_model=g_model,
+        outer_ref_slope=slope,
+        seed=707,
+        n_inner_splits=4,
+    )
+    ml_sd, _ = fit_predict_multimodal_sd_fold(
+        train_keys=tr_keys,
+        test_keys=te_keys,
+        train_y=tr_y,
+        test_y=te_y,
+        baseline_df=sig_cohort["baseline_features"],
+        outer_gauss_model=g_model,
+        outer_ref_slope=slope,
+        seed=707,
+        n_inner_splits=4,
+    )
+    g_out = VSOMPredictor(g_model, mode="gaussian", reference_slope=slope).predict(te_y[:, :4], intervals=False)
+    mae_gauss = np.abs(g_out["persistent_mean_mm"] - proxy).mean()
+    mae_all = np.abs(ml_prim["ML_Huber_All_Bone"]["persistent_mean_mm"] - proxy).mean()
+    assert mae_all < mae_gauss
+    assert np.all(ml_prim["ML_Huber_All_Bone"]["proxy_upper95_mm"] > ml_prim["ML_Huber_All_Bone"]["proxy_lower95_mm"])
+    assert diag_prim["ML_Huber_All_Bone"]["n_features"] == 20
+    assert diag_prim["ML_MLP_All_Bone"]["n_features"] == 32
+
+    # Multimodal SD must strictly beat X-ray-only SD when BMI strongly drives random fluctuation SD
+    sd_mae_xray = np.abs(ml_sd["ML_SD_Ridge_XrayOnly"] - obs_sd).mean()
+    sd_mae_all = np.abs(ml_sd["ML_SD_Ridge_All_Bone"] - obs_sd).mean()
+    assert sd_mae_all < sd_mae_xray
+    assert np.all(ml_sd["ML_SD_Ridge_All_Bone"] > 0.0)
+    assert np.all(ml_sd["ML_SD_MLP_All_Bone"] > 0.0)
