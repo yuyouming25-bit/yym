@@ -11,6 +11,12 @@ outputs/
 *患者映射*
 *研究编号映射*
 
+# Data exports
+*.csv
+*.tsv
+*.xlsx
+*.xls
+
 # Medical images & registration files
 *.dcm
 DICOMDIR

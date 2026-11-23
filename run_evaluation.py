@@ -46,6 +46,7 @@ from models import (
 
 DEFAULT_SEED: int = 20261122
 DEFAULT_BOOTSTRAP: int = 5000
+DEFAULT_WORKSPACE = Path(r"F:\90例数据")
 DEFAULT_OUTPUT_NAME: str = "固定272例F4独立审查重写_20261122_v1"
 
 COHORT_SHA = "8c3cf737f5056e86923a00c550f6c761b61f87091b19eef77a7e04bbab9f4e33"
@@ -1669,7 +1670,7 @@ def run_pipeline(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, default=Path.cwd(), help="Workspace root containing frozen outputs")
+    parser.add_argument("--workspace", type=Path, help="Data workspace (default for real data: F:\\90例数据)")
     parser.add_argument("--out", type=Path, default=None, help="New non-existing output directory")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--bootstrap", type=int, default=DEFAULT_BOOTSTRAP)
@@ -1685,7 +1686,7 @@ def main() -> None:
     parser.add_argument("--synthetic-shock-prob", type=float, default=0.06, help="Shock prob for --synthetic-smoke")
     args = parser.parse_args()
 
-    workspace = args.workspace.resolve()
+    workspace = (args.workspace or (Path.cwd() if args.synthetic_smoke else DEFAULT_WORKSPACE)).resolve()
     if args.synthetic_smoke:
         default_out = workspace / "outputs" / "smoke" / "fixed272_f4_audit_rewrite_synthetic_smoke"
         out_path = (args.out or default_out).resolve()

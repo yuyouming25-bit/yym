@@ -13,7 +13,7 @@ import pandas as pd
 from scipy.stats import fisher_exact, kurtosis, levene, mannwhitneyu, skew, spearmanr
 
 from models import AXES, DIMENSION, TRAIN_LENGTH
-from run_evaluation import load_frozen_272_cohort, require, sha256_file, write_json
+from run_evaluation import DEFAULT_WORKSPACE, load_frozen_272_cohort, require, sha256_file, write_json
 
 
 DEFAULT_STATS_OUT = "固定272例基线与摆位分布统计学分析_20261123_v1"
@@ -366,7 +366,7 @@ def execute_stats(workspace: Path, out_dir: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workspace", type=Path, default=Path.cwd())
+    parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
     workspace = args.workspace.resolve()
