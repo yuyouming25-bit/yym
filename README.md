@@ -1,6 +1,14 @@
 # 固定272例前列腺碳离子放疗 F4 三轴摆位偏移预测（独立审查与重写仓库）
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/yuyouming25-bit/yym/blob/main/F4%E6%91%86%E4%BD%8D%E5%81%8F%E7%A7%BB%E9%A2%84%E6%B5%8B_%E4%BA%A4%E4%BA%92%E8%BF%90%E8%A1%8C%E7%89%88.ipynb)
+
 本仓库仅包含算法代码、中文研究方案、合成数据测试与带中文注释的交互运行版 Notebook，**不含任何患者原始数据、DICOM 或受限输出文件**（已通过 `.gitignore` 严格屏蔽）。
+
+## 在 Google Colab（云端 GPU）上运行
+
+1. 点击上方 **Open in Colab** 徽章直接打开 `F4摆位偏移预测_交互运行版.ipynb`；
+2. 如需使用云端 GPU，在 Colab 菜单选择 **`代码执行程序 → 更改运行时类型 → T4 GPU`**；
+3. 运行第 1 个初始化代码格，会自动检测 GPU、拉取/同步本 GitHub 仓库最新代码到 `/content/yym`，并可选挂载你的个人 Google Drive（用于读取**已脱敏**的特征表格）。
 
 ## 文件说明
 
