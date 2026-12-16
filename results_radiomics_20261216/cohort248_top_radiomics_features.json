@@ -1,0 +1,44 @@
+{
+  "Lat": [
+    "PelvisBody_LoG30_GLCM_Correlation",
+    "SubcutRing_LoG30_GLCM_Correlation",
+    "SubcutRing_LoG30_GLCM_ClusterShade",
+    "SubcutRing_WavLHL_FO_IQR",
+    "PelvisBody_Orig_FO_Mean",
+    "SubcutRing_WavLLL_GLCM_Correlation",
+    "SubcutRing_Orig_FO_Median",
+    "PelvisBody_LoG30_FO_Median",
+    "SubcutRing_LoG15_GLCM_JointEntropy",
+    "SubcutRing_LoG30_FO_TotalEnergy",
+    "SubcutRing_LoG30_FO_IQR",
+    "SubcutRing_LoG15_FO_Max"
+  ],
+  "Long": [
+    "Bladder_Shape_VoxelVolume_cc",
+    "Bladder_LoG30_GLCM_Correlation",
+    "SubcutRing_LoG30_FO_Mean",
+    "Rectum_Orig_GLRLM_HGLRE",
+    "Bladder_Shape_LeastAxis_mm",
+    "Rectum_WavLLL_FO_P90",
+    "Bladder_LoG30_GLCM_Contrast",
+    "PelvisBody_LoG30_GLCM_ClusterShade",
+    "Rectum_Orig_FO_P90",
+    "SubcutRing_LoG30_FO_TotalEnergy",
+    "Rectum_Orig_FO_Median",
+    "PelvisBody_LoG15_GLCM_ClusterProminence"
+  ],
+  "Vert": [
+    "SubcutRing_Orig_FO_RMS",
+    "PelvisBody_LoG30_GLCM_ClusterShade",
+    "SubcutRing_LoG30_FO_Max",
+    "PelvisBody_LoG15_GLCM_ClusterProminence",
+    "SubcutRing_WavHHH_FO_Range",
+    "SubcutRing_LoG30_FO_P10",
+    "SubcutRing_WavLLL_FO_Range",
+    "SubcutRing_LoG30_FO_Kurtosis",
+    "SubcutRing_LoG30_FO_Energy",
+    "PelvisBody_WavLLL_FO_Range",
+    "SubcutRing_WavLLL_FO_Skew",
+    "PelvisBody_WavHHH_FO_Mean"
+  ]
+}
